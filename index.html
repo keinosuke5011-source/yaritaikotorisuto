@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>やりたいことリスト</title>
+<style>
+  :root{
+    --bg:#f7f5f0; --card:#ffffff; --border:#e4e0d6; --border-strong:#d3cdbe;
+    --text:#2c2c2a; --text-sub:#6b6a63; --text-muted:#9a988f;
+    --accent:#7f77dd; --accent-bg:#eeedfe; --accent-text:#3c3489;
+    --danger:#d85a30; --danger-bg:#faece7; --danger-text:#712b13;
+    --success:#1d9e75; --success-bg:#e1f5ee; --success-text:#085041;
+    --amber:#ba7517; --amber-bg:#faeeda; --amber-text:#633806;
+    --teal:#1d9e75; --teal-bg:#e1f5ee; --teal-text:#085041;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    background:var(--bg); color:var(--text); padding:24px 16px 80px;
+  }
+  .wrap{max-width:680px; margin:0 auto;}
+  h1{font-size:22px; font-weight:600; margin:0 0 4px;}
+  .sub{color:var(--text-sub); font-size:14px; margin:0 0 20px;}
+  .headerRow{display:flex; justify-content:space-between; align-items:flex-start; gap:12px;}
+  .saveStatus{font-size:12px; color:var(--text-muted); white-space:nowrap; margin-top:4px;}
+
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px;}
+  .stat{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:12px; text-align:center;}
+  .stat .num{font-size:20px; font-weight:600;}
+  .stat .label{font-size:11px; color:var(--text-sub);}
+
+  .progress-bar{height:8px; background:var(--border); border-radius:4px; overflow:hidden; margin-bottom:20px;}
+  .progress-fill{height:100%; background:var(--success); transition:width .3s;}
+
+  form{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:20px;}
+  .row{display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;}
+  .row:last-child{margin-bottom:0;}
+  input[type=text], select, input[type=date], textarea{
+    flex:1; padding:8px 10px; border:1px solid var(--border-strong); border-radius:8px;
+    font-size:14px; background:#fff; color:var(--text); font-family:inherit;
+  }
+  textarea{resize:vertical; min-height:44px;}
+  button{
+    padding:8px 16px; border-radius:8px; border:1px solid var(--border-strong);
+    background:var(--accent); color:#fff; font-size:14px; cursor:pointer; font-weight:500;
+  }
+  button:hover{opacity:.9;}
+  button.ghost{background:#fff; color:var(--text);}
+  button.small{padding:4px 10px; font-size:12px;}
+  button.icon-btn{padding:4px 8px; font-size:13px; background:none; color:var(--text-sub); border:none;}
+  button.icon-btn:hover{color:var(--accent-text);}
+
+  .toolbar{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+  .filters{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .filters select{flex:none; width:auto;}
+  .filters .sort-label{font-size:13px; color:var(--text-sub);}
+  .searchBox{flex:none; width:160px;}
+  .dataBtns{display:flex; gap:6px;}
+  .dataBtns button{padding:6px 10px; font-size:12px;}
+
+  .catFilters{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;}
+  .catChip{
+    font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--border-strong);
+    background:#fff; cursor:pointer; color:var(--text-sub);
+  }
+  .catChip.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+
+  .list{display:flex; flex-direction:column; gap:8px;}
+  .item{
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:12px 14px; display:flex; align-items:flex-start; gap:10px;
+  }
+  .item.done{opacity:.55;}
+  .item.done .title{text-decoration:line-through;}
+  .item input[type=checkbox]{margin-top:3px; width:18px; height:18px; flex-shrink:0; cursor:pointer;}
+  .item .content{flex:1; min-width:0;}
+  .title{font-size:15px; font-weight:500; word-break:break-word; cursor:pointer;}
+  .note{font-size:13px; color:var(--text-sub); margin-top:4px; word-break:break-word;}
+  .meta{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
+  .badge{font-size:11px; padding:2px 8px; border-radius:999px; font-weight:500;}
+  .badge.p-high{background:var(--danger-bg); color:var(--danger-text);}
+  .badge.p-mid{background:var(--amber-bg); color:var(--amber-text);}
+  .badge.p-low{background:var(--accent-bg); color:var(--accent-text);}
+  .badge.due{background:#f1efe8; color:var(--text-sub);}
+  .badge.overdue{background:var(--danger-bg); color:var(--danger-text);}
+  .badge.cat{background:var(--teal-bg); color:var(--teal-text);}
+  .badge.doneDate{background:var(--success-bg); color:var(--success-text);}
+  .itemActions{display:flex; flex-direction:column; gap:2px;}
+  .del{background:none; border:none; color:var(--text-muted); font-size:16px; cursor:pointer; padding:2px 6px;}
+  .del:hover{color:var(--danger);}
+  .empty{text-align:center; color:var(--text-muted); padding:40px 0; font-size:14px;}
+
+  .editRow input, .editRow select, .editRow textarea{margin-bottom:6px;}
+
+  .suggest{margin-top:24px; padding-top:16px; border-top:1px solid var(--border);}
+  .suggest h2{font-size:14px; color:var(--text-sub); font-weight:500; margin:0 0 8px;}
+  .chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip{
+    font-size:12px; padding:5px 10px; border-radius:999px; border:1px solid var(--border-strong);
+    background:#fff; cursor:pointer; color:var(--text-sub);
+  }
+  .chip:hover{background:var(--accent-bg); color:var(--accent-text); border-color:var(--accent);}
+
+  .fileInputHidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="headerRow">
+    <div>
+      <h1>やりたいことリスト</h1>
+      <p class="sub">優先順位と期限をつけて、やりたいことを整理しよう</p>
+    </div>
+    <div class="saveStatus" id="saveStatus">保存済み</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="label">全体</div></div>
+    <div class="stat"><div class="num" id="statDone">0</div><div class="label">完了</div></div>
+    <div class="stat"><div class="num" id="statOverdue">0</div><div class="label">期限切れ</div></div>
+    <div class="stat"><div class="num" id="statHigh">0</div><div class="label">優先度高</div></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <form id="addForm">
+    <div class="row">
+      <input type="text" id="titleInput" placeholder="例: 京都に旅行する" required>
+    </div>
+    <div class="row">
+      <textarea id="noteInput" placeholder="メモ(任意)"></textarea>
+    </div>
+    <div class="row">
+      <select id="priorityInput">
+        <option value="high">優先度: 高</option>
+        <option value="mid" selected>優先度: 中</option>
+        <option value="low">優先度: 低</option>
+      </select>
+      <input type="date" id="dueInput">
+    </div>
+    <div class="row">
+      <select id="categoryInput">
+        <option value="">カテゴリなし</option>
+        <option value="旅行">旅行</option>
+        <option value="仕事・学習">仕事・学習</option>
+        <option value="健康">健康</option>
+        <option value="趣味">趣味</option>
+        <option value="家庭">家庭</option>
+        <option value="その他">その他</option>
+      </select>
+      <button type="submit">追加</button>
+    </div>
+  </form>
+
+  <div class="toolbar">
+    <div class="filters">
+      <input type="text" id="searchInput" class="searchBox" placeholder="検索...">
+      <select id="filterSelect">
+        <option value="all">すべて表示</option>
+        <option value="active">未完了のみ</option>
+        <option value="done">完了のみ</option>
+      </select>
+      <span class="sort-label">並び替え:</span>
+      <select id="sortSelect">
+        <option value="priority">優先度</option>
+        <option value="due">期限が近い順</option>
+        <option value="created">追加順</option>
+      </select>
+    </div>
+    <div class="dataBtns">
+      <button type="button" class="ghost" id="exportBtn">書き出し</button>
+      <button type="button" class="ghost" id="importBtn">読み込み</button>
+      <input type="file" id="importFile" class="fileInputHidden" accept="application/json">
+    </div>
+  </div>
+
+  <div class="catFilters" id="catFilters"></div>
+
+  <div class="list" id="list"></div>
+  <div class="empty" id="emptyMsg" style="display:none;">まだ何もありません。上のフォームから追加してみましょう。</div>
+
+  <div class="suggest">
+    <h2>おすすめのやりたいこと</h2>
+    <div class="chips" id="suggestChips"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'yaritai_list_items_v1';
+let items = [];
+let idCounter = 1;
+let editingId = null;
+let activeCategory = 'all';
+
+const suggestions = [
+  {title:"富士山に登る", category:"趣味"},
+  {title:"手作りパンを焼く", category:"趣味"},
+  {title:"小説を1冊書く", category:"趣味"},
+  {title:"海外を一人旅する", category:"旅行"},
+  {title:"資格の勉強を始める", category:"仕事・学習"},
+  {title:"断捨離をする", category:"家庭"},
+  {title:"楽器を習い始める", category:"趣味"},
+  {title:"マラソンを完走する", category:"健康"},
+  {title:"家族アルバムを作る", category:"家庭"},
+  {title:"野菜を育ててみる", category:"趣味"}
+];
+
+// ---------- 保存・読み込み ----------
+function save(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({items, idCounter}));
+    setSaveStatus('保存済み');
+  }catch(e){
+    setSaveStatus('保存に失敗しました');
+  }
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const data = JSON.parse(raw);
+      items = data.items || [];
+      idCounter = data.idCounter || (items.length ? Math.max(...items.map(i=>i.id))+1 : 1);
+    }
+  }catch(e){
+    items = [];
+  }
+}
+
+function setSaveStatus(text){
+  const el = document.getElementById('saveStatus');
+  el.textContent = text;
+}
+
+// ---------- レンダリング ----------
+function getCategories(){
+  const set = new Set(items.map(i=>i.category).filter(Boolean));
+  return Array.from(set);
+}
+
+function renderCatFilters(){
+  const wrap = document.getElementById('catFilters');
+  const cats = getCategories();
+  wrap.innerHTML = '';
+  const allChip = document.createElement('button');
+  allChip.type='button';
+  allChip.className = 'catChip' + (activeCategory==='all' ? ' active' : '');
+  allChip.textContent = 'すべてのカテゴリ';
+  allChip.addEventListener('click', ()=>{ activeCategory='all'; render(); });
+  wrap.appendChild(allChip);
+  cats.forEach(c=>{
+    const chip = document.createElement('button');
+    chip.type='button';
+    chip.className = 'catChip' + (activeCategory===c ? ' active' : '');
+    chip.textContent = c;
+    chip.addEventListener('click', ()=>{ activeCategory=c; render(); });
+    wrap.appendChild(chip);
+  });
+}
+
+function render(){
+  const list = document.getElementById('list');
+  const filter = document.getElementById('filterSelect').value;
+  const sort = document.getElementById('sortSelect').value;
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const today = new Date().toISOString().slice(0,10);
+
+  renderCatFilters();
+
+  let filtered = items.filter(it=>{
+    if(filter==='active' && it.done) return false;
+    if(filter==='done' && !it.done) return false;
+    if(activeCategory!=='all' && it.category!==activeCategory) return false;
+    if(query){
+      const hay = (it.title + ' ' + (it.note||'')).toLowerCase();
+      if(!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  const pOrder = {high:0, mid:1, low:2};
+  if(sort==='priority'){
+    filtered.sort((a,b)=> pOrder[a.priority]-pOrder[b.priority]);
+  } else if(sort==='due'){
+    filtered.sort((a,b)=>{
+      if(!a.due) return 1;
+      if(!b.due) return -1;
+      return a.due.localeCompare(b.due);
+    });
+  } else {
+    filtered.sort((a,b)=> a.id-b.id);
+  }
+
+  list.innerHTML = '';
+  document.getElementById('emptyMsg').style.display = filtered.length ? 'none' : 'block';
+
+  filtered.forEach(it=>{
+    const div = document.createElement('div');
+    div.className = 'item' + (it.done ? ' done' : '');
+
+    if(editingId === it.id){
+      div.innerHTML = editFormHtml(it);
+      list.appendChild(div);
+      bindEditForm(div, it);
+      return;
+    }
+
+    const pLabel = it.priority==='high' ? '優先度: 高' : it.priority==='mid' ? '優先度: 中' : '優先度: 低';
+    const pClass = it.priority==='high' ? 'p-high' : it.priority==='mid' ? 'p-mid' : 'p-low';
+
+    let dueBadge = '';
+    if(it.due){
+      const overdue = !it.done && it.due < today;
+      dueBadge = `<span class="badge ${overdue?'overdue':'due'}">${overdue?'期限切れ: ':'期限: '}${it.due}</span>`;
+    }
+    let catBadge = it.category ? `<span class="badge cat">${escapeHtml(it.category)}</span>` : '';
+    let doneBadge = (it.done && it.doneDate) ? `<span class="badge doneDate">達成日: ${it.doneDate}</span>` : '';
+    let noteHtml = it.note ? `<div class="note">${escapeHtml(it.note)}</div>` : '';
+
+    div.innerHTML = `
+      <input type="checkbox" ${it.done?'checked':''} data-id="${it.id}" class="toggle">
+      <div class="content">
+        <div class="title" data-id="${it.id}" data-action="edit">${escapeHtml(it.title)}</div>
+        ${noteHtml}
+        <div class="meta">
+          <span class="badge ${pClass}">${pLabel}</span>
+          ${dueBadge}
+          ${catBadge}
+          ${doneBadge}
+        </div>
+      </div>
+      <div class="itemActions">
+        <button class="icon-btn" data-id="${it.id}" data-action="edit">編集</button>
+        <button class="del" data-id="${it.id}" data-action="delete">×</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+
+  document.querySelectorAll('.toggle').forEach(el=>{
+    el.addEventListener('change', e=>{
+      const id = Number(e.target.dataset.id);
+      const it = items.find(i=>i.id===id);
+      it.done = e.target.checked;
+      it.doneDate = it.done ? new Date().toISOString().slice(0,10) : null;
+      save();
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="delete"]').forEach(el=>{
+    el.addEventListener('click', e=>{
+      const id = Number(e.target.dataset.id);
+      items = items.filter(i=>i.id!==id);
+      save();
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="edit"]').forEach(el=>{
+    el.addEventListener('click', e=>{
+      editingId = Number(e.target.dataset.id);
+      render();
+    });
+  });
+
+  updateStats(today);
+}
+
+function editFormHtml(it){
+  const cats = ["旅行","仕事・学習","健康","趣味","家庭","その他"];
+  const catOptions = ['<option value="">カテゴリなし</option>']
+    .concat(cats.map(c=>`<option value="${c}" ${it.category===c?'selected':''}>${c}</option>`))
+    .join('');
+  return `
+    <div class="content editRow" style="width:100%;">
+      <input type="text" class="editTitle" value="${escapeAttr(it.title)}">
+      <textarea class="editNote" placeholder="メモ(任意)">${escapeHtml(it.note||'')}</textarea>
+      <div class="row">
+        <select class="editPriority">
+          <option value="high" ${it.priority==='high'?'selected':''}>優先度: 高</option>
+          <option value="mid" ${it.priority==='mid'?'selected':''}>優先度: 中</option>
+          <option value="low" ${it.priority==='low'?'selected':''}>優先度: 低</option>
+        </select>
+        <input type="date" class="editDue" value="${it.due||''}">
+      </div>
+      <div class="row">
+        <select class="editCategory">${catOptions}</select>
+      </div>
+      <div class="row">
+        <button type="button" class="saveEdit small">保存</button>
+        <button type="button" class="ghost small cancelEdit">キャンセル</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindEditForm(container, it){
+  container.querySelector('.saveEdit').addEventListener('click', ()=>{
+    const title = container.querySelector('.editTitle').value.trim();
+    if(!title) return;
+    it.title = title;
+    it.note = container.querySelector('.editNote').value.trim();
+    it.priority = container.querySelector('.editPriority').value;
+    it.due = container.querySelector('.editDue').value;
+    it.category = container.querySelector('.editCategory').value;
+    editingId = null;
+    save();
+    render();
+  });
+  container.querySelector('.cancelEdit').addEventListener('click', ()=>{
+    editingId = null;
+    render();
+  });
+}
+
+function updateStats(today){
+  const total = items.length;
+  const done = items.filter(i=>i.done).length;
+  const overdue = items.filter(i=>!i.done && i.due && i.due<today).length;
+  const high = items.filter(i=>!i.done && i.priority==='high').length;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statOverdue').textContent = overdue;
+  document.getElementById('statHigh').textContent = high;
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function escapeAttr(s){
+  return escapeHtml(s).replace(/"/g,'&quot;');
+}
+
+// ---------- フォーム操作 ----------
+document.getElementById('addForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const title = document.getElementById('titleInput').value.trim();
+  if(!title) return;
+  const note = document.getElementById('noteInput').value.trim();
+  const priority = document.getElementById('priorityInput').value;
+  const due = document.getElementById('dueInput').value;
+  const category = document.getElementById('categoryInput').value;
+  items.push({id: idCounter++, title, note, priority, due, category, done:false, doneDate:null});
+  document.getElementById('titleInput').value='';
+  document.getElementById('noteInput').value='';
+  document.getElementById('dueInput').value='';
+  save();
+  render();
+});
+
+document.getElementById('filterSelect').addEventListener('change', render);
+document.getElementById('sortSelect').addEventListener('change', render);
+document.getElementById('searchInput').addEventListener('input', render);
+
+// ---------- おすすめ ----------
+const chipsEl = document.getElementById('suggestChips');
+suggestions.forEach(s=>{
+  const chip = document.createElement('button');
+  chip.type='button';
+  chip.className='chip';
+  chip.textContent = '+ ' + s.title;
+  chip.addEventListener('click', ()=>{
+    items.push({id: idCounter++, title:s.title, note:'', priority:'mid', due:'', category:s.category, done:false, doneDate:null});
+    save();
+    render();
+  });
+  chipsEl.appendChild(chip);
+});
+
+// ---------- 書き出し・読み込み ----------
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify({items, idCounter}, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'yaritai_list_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('importBtn').addEventListener('click', ()=>{
+  document.getElementById('importFile').click();
+});
+
+document.getElementById('importFile').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(Array.isArray(data.items)){
+        items = data.items;
+        idCounter = data.idCounter || (items.length ? Math.max(...items.map(i=>i.id))+1 : 1);
+        save();
+        render();
+      }
+    }catch(err){
+      alert('ファイルの読み込みに失敗しました');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ---------- 初期化 ----------
+load();
+render();
+</script>
+</body>
+</html>
